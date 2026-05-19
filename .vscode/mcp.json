@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "my-mcp-server-1f436ebc": {
+      "url": "https://mcp.atlassian.com/v1/mcp",
+      "type": "http",
+      "headers": {
+        "Authorization": "Basic dmRzLnRyYWluaW5nLmdlbmVyYWxAZ21haWwuY29tOkFUQVRUM3hGZkdGMFpRMHNPbmY3T3RPb1RUVjFxMGtEdXJwSDFQZzRQcHp5M0p4bEdsYkw0Q3dwazduaHJHWXRZSERyYmJRUlR3YTRzaTg2S3hpblpXRWljUHA2Zm1sSDgxd28xUWNZcXJVZTlXWVVDUHFFcmxaRTRVdW5UYktaQVRRa08yZkhOQXpNendLdkhEeVU0eW9MWEpoR0M4WndOSTBGZVN1QVByZ25hMzRsVURuWDJ4ST0zRjcxRDU2Qg=="
+      }
+    }
+  },
+  "inputs": []
+}

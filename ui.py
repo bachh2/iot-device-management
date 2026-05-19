@@ -5,7 +5,9 @@ from tkinter.scrolledtext import ScrolledText
 
 from ws_client import WebSocketManager
 from http_client import HttpClient
-from utilities import AppLogger, DEFAULT_COMMANDS
+from utilities import AppLogger, DEFAULT_COMMANDS, validate_device_input
+from device_manager import DeviceManager
+import register_flow
 
 
 class AppUI:
@@ -24,6 +26,7 @@ class AppUI:
 
         self.logger = AppLogger(self._append_log)
         self.http_client = HttpClient(self.logger)
+        self.device_manager = DeviceManager()
         self.ws_manager = WebSocketManager(
             logger=self.logger,
             on_message=self._handle_ws_message,
@@ -34,6 +37,8 @@ class AppUI:
         self._configure_style()
         self._build_ui()
         self._load_default_command(0)
+        # Build register device UI after main UI is constructed
+        self._build_register_device_section()
 
     def _configure_style(self) -> None:
         style = ttk.Style()
@@ -100,6 +105,70 @@ class AppUI:
 
         self.request_text = ScrolledText(frame, wrap="word", height=16)
         self.request_text.grid(row=0, column=1, sticky="nsew", padx=8, pady=8)
+
+    def _build_register_device_section(self) -> None:
+        frame = ttk.LabelFrame(self.root, text="Register Device")
+        frame.grid(row=5, column=0, sticky="ew", padx=12, pady=6)
+        frame.columnconfigure(1, weight=1)
+
+        ttk.Label(frame, text="Device ID:").grid(row=0, column=0, sticky="w", padx=8, pady=4)
+        self.device_id_var = tk.StringVar(value="")
+        ttk.Entry(frame, textvariable=self.device_id_var).grid(row=0, column=1, sticky="ew", padx=8, pady=4)
+
+        ttk.Label(frame, text="Device Type:").grid(row=1, column=0, sticky="w", padx=8, pady=4)
+        self.device_type_var = tk.StringVar(value="")
+        ttk.Entry(frame, textvariable=self.device_type_var).grid(row=1, column=1, sticky="ew", padx=8, pady=4)
+
+        ttk.Label(frame, text="Firmware Version:").grid(row=2, column=0, sticky="w", padx=8, pady=4)
+        self.firmware_var = tk.StringVar(value="")
+        ttk.Entry(frame, textvariable=self.firmware_var).grid(row=2, column=1, sticky="ew", padx=8, pady=4)
+
+        btn_frame = ttk.Frame(frame)
+        btn_frame.grid(row=3, column=0, columnspan=2, sticky="ew", padx=8, pady=6)
+        btn_frame.columnconfigure(0, weight=1)
+        ttk.Button(btn_frame, text="Submit", command=self._on_register_submit).grid(row=0, column=0, sticky="ew")
+
+        # Simple in-UI device list
+        list_frame = ttk.Frame(self.root)
+        list_frame.grid(row=6, column=0, sticky="nsew", padx=12, pady=6)
+        list_frame.columnconfigure(0, weight=1)
+        ttk.Label(list_frame, text="Registered Devices:").grid(row=0, column=0, sticky="w")
+        self.device_listbox = tk.Listbox(list_frame, height=6)
+        self.device_listbox.grid(row=1, column=0, sticky="nsew", padx=8, pady=4)
+
+    def _on_register_submit(self) -> None:
+        device_id = self.device_id_var.get().strip()
+        device_type = self.device_type_var.get().strip()
+        firmware = self.firmware_var.get().strip()
+
+        valid, msg = validate_device_input(device_id, device_type)
+        if not valid:
+            self.logger.log(f"Validation error: {msg}")
+            return
+
+        payload = {
+            "device_id": device_id,
+            "device_type": device_type,
+            "firmware_version": firmware,
+        }
+
+        base_url = self.http_url_var.get().strip()
+
+        def result_cb(success: bool, data: dict) -> None:
+            if success:
+                self.logger.log("Device registered successfully.")
+                # register_flow will add device to device_manager; refresh list
+                self._refresh_device_list()
+            else:
+                self.logger.log(f"Device registration failed: {data}")
+
+        register_flow.register_device_flow(self.http_client, self.device_manager, base_url, payload, result_callback=result_cb)
+
+    def _refresh_device_list(self) -> None:
+        self.device_listbox.delete(0, tk.END)
+        for dev in self.device_manager.get_devices():
+            display = dev.get("device_id") or str(dev)
+            self.device_listbox.insert(tk.END, display)
 
     def _build_action_buttons(self) -> None:
         frame = ttk.Frame(self.root)

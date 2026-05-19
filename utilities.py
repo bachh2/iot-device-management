@@ -55,3 +55,19 @@ class AppLogger:
     def log(self, message: str) -> None:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.callback(f"[{timestamp}] {message}\n")
+
+
+def validate_device_input(device_id: str, device_type: str) -> (bool, str):
+    """Basic client-side validation for device registration fields.
+
+    Returns (is_valid, message)."""
+    if not device_id or not str(device_id).strip():
+        return False, "Device ID is required."
+    if not device_type or not str(device_type).strip():
+        return False, "Device type is required."
+    # sensible length checks
+    if len(device_id) > 128:
+        return False, "Device ID is too long (max 128 chars)."
+    if len(device_type) > 64:
+        return False, "Device type is too long (max 64 chars)."
+    return True, ""
