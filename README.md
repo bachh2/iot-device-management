@@ -67,6 +67,23 @@ python main.py
 
 ------------------------------------------------------------------------
 
+## Register Device Flow (SCRUM-58)
+
+This client adds a small "Register Device" form in the UI. It issues a
+POST to `/api/devices/register` on the configured HTTP Base URL with JSON
+payload:
+
+```json
+{ "device_id": "string", "device_type": "string", "firmware_version": "string" }
+```
+
+Expected successful response (2xx) returns the created device object in JSON,
+which the client will append to an in-memory device list shown in the UI.
+
+If the server returns a non-2xx response or an error occurs, the client logs
+the server response and does not add the device to the list.
+
+
 ## 🧪 Usage
 
 ### WebSocket
